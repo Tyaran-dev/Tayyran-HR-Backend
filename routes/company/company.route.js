@@ -7,13 +7,6 @@ import { protectedRoute } from "../../middlewares/protectedRoute.js";
 
 const router = express.Router();
 
-router.post("/register", registerCompany);
-router.get("/pending", protectedRoute, getPendingCompanies);
-router.get("/", protectedRoute, getAllCompanies);
-router.get("/:companyId", protectedRoute, getCompanyById);
-router.post("/:companyId/approve", protectedRoute, approveCompany);
-router.post("/:companyId/reject", protectedRoute, rejectCompany);
-router.patch("/:companyId/wallet", protectedRoute, changeWalletBalance);
 
 // hr methods
 router.get("/users/getallhr", protectedRoute, getCompanyHrUsers);
@@ -27,6 +20,15 @@ router.get("/employees", protectedRoute, getAllEmployees);
 router.get("/employees/:id", protectedRoute, getEmployeeById);
 router.patch("/employee/:employeeId", protectedRoute, updateEmployeeInfo);
 router.delete("/employee/:employeeId", protectedRoute, deleteEmployee);
+
+
+router.post("/register", registerCompany);
+router.get("/pending", protectedRoute, getPendingCompanies);
+router.get("/:companyId", protectedRoute, getCompanyById);
+router.get("/", protectedRoute, getAllCompanies);
+router.post("/:companyId/approve", protectedRoute, approveCompany);
+router.post("/:companyId/reject", protectedRoute, rejectCompany);
+router.patch("/:companyId/wallet", protectedRoute, changeWalletBalance);
 
 
 export default router;

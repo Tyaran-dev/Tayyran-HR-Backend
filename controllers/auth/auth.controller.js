@@ -179,7 +179,9 @@ export const getMe = async (req, res, next) => {
         throw new ApiError(401, "Not authorized");
     }
 
-    const user = await User.findById(req.user._id)
+    const user = await User.findById(req.user._id).select(
+        "name email role userStatus company"
+    )
  
 
     if (!user) {
