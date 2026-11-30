@@ -197,7 +197,7 @@ export const approveBooking = async (req, res, next) => {
             });
 
             const token = await getAmadeusToken();
-            const baseUrl = process.env.AMADEUS_TEST_URL;
+            const baseUrl = process.env.AMADEUS_BASE_URL;
             const pricingResponse = await axios.post(
                 `${baseUrl}/v1/shopping/flight-offers/pricing`,
                 {
