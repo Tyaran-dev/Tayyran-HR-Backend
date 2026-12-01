@@ -317,7 +317,17 @@ export const approveBooking = async (req, res, next) => {
                     {
                         data: {
                             type: "flight-order",
-                            commissions: [{ controls: ["MANUAL"], values: [{ commissionType: "NEW", percentage: 0 }] }]
+                            commissions: [
+                                {
+                                    controls: ["MANUAL"],
+                                    values: [
+                                        {
+                                            commissionType: "NEW",
+                                            percentage: 0.0, // FM0
+                                        },
+                                    ],
+                                },
+                            ],
                         }
                     },
                     { headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" } }
