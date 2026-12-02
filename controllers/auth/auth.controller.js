@@ -1,4 +1,5 @@
 import User from "../../models/User.model.js";
+import Company from "../../models/Company.model.js";
 import bcrypt from "bcrypt"
 import { ApiError } from "../../utils/apiError.js";
 import jwt from "jsonwebtoken";
@@ -48,7 +49,6 @@ export const verifyEmail = async (req, res, next) => {
     });
 };
 
-
 export const login = async (req, res, next) => {
     const { email, password } = req.body;
 
@@ -56,7 +56,7 @@ export const login = async (req, res, next) => {
         throw new ApiError(400, "Email and password are required");
     }
 
-    const foundUser = await User.findOne({ email }).exec();
+    const foundUser = await User.findOne({ email }).populate("company").exec();
 
     if (!foundUser) {
         throw new ApiError(401, "User does not exist'");
@@ -68,12 +68,22 @@ export const login = async (req, res, next) => {
         throw new ApiError(401, "Invalid credentials");
     }
 
+
+
     if (foundUser.userStatus !== "active") {
         const message = foundUser.userStatus === "suspended"
             ? "Your account is suspended"
             : "Your account is not active yet";
         throw new ApiError(403, message);
     }
+
+
+    if (foundUser.company.status === "suspended") {
+        throw new ApiError(403, "Your company account is suspended");
+    }
+
+
+
 
     const { accessToken, refreshToken } = generateTokenAndSetCookie(foundUser, res);
     res.json({
@@ -182,7 +192,7 @@ export const getMe = async (req, res, next) => {
     const user = await User.findById(req.user._id).select(
         "name email role userStatus company"
     )
- 
+
 
     if (!user) {
         throw new ApiError(404, "User not found");
@@ -243,5 +253,33 @@ export const reSendVerificationCode = async (req, res, next) => {
         status: "Success",
         message: "Verification code sent successfully",
         info: response
+    });
+}
+
+export const deleteMe = async (req, res, next) => {
+    if (!req.user) {
+        throw new ApiError(401, "Not authorized");
+    }
+
+    const user = await User.findById(req.user._id).exec();
+
+    if (!user) {
+        throw new ApiError(404, "User not found");
+    }
+
+    user.userStatus = "suspended";
+    await user.save();
+
+    if (user.role === "company_admin") {
+        const company = await Company.findById(user.company).exec();
+        if (company) {
+            company.status = "suspended";
+            await company.save();
+        }
+    }
+
+    res.status(200).json({
+        status: "Success",
+        message: "Your account has been Deleted successfully"
     });
 }

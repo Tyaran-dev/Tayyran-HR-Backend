@@ -439,3 +439,42 @@ export const rejectBooking = async (req, res, next) => {
         return next(error);
     }
 };
+
+export const getBookingsByCompany = async (req, res, next) => {
+    try {
+        const admin = req.user;
+        const companyId = req.params.companyId;
+        if(!companyId || !admin.company.equals(companyId)) {
+            return next(new ApiError(403, "You are not authorized to view bookings for this company"));
+        }
+
+        if (!isCompanyAdmin(admin)) {
+            return next(new ApiError(403, "Only company admins can view bookings"));
+        }
+        const bookings = await Booking.find({ company: companyId });
+        const groupedBookings = {
+            approved: [],
+            rejected: [],
+            failed: []
+        };
+        bookings.forEach(booking => {
+            if (booking.approvalStatus === "approved" && booking.status === "confirmed") {
+                groupedBookings.approved.push(booking);
+            } else if (booking.approvalStatus === "rejected" && booking.status === "cancelled") {
+                groupedBookings.rejected.push(booking);
+            } else if (
+                booking.approvalStatus === "approved" &&
+                booking.status === "failed" &&
+                booking.approvalAttempts >= MAX_APPROVAL_ATTEMPTS
+            ) {
+                groupedBookings.failed.push(booking);
+            }
+        });
+        return res.status(200).json({
+            success: true,
+            data: groupedBookings
+        });
+    } catch (error) {
+        return next(error);
+    }
+}
