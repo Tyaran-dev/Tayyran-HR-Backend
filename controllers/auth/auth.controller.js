@@ -59,7 +59,7 @@ export const login = async (req, res, next) => {
     const foundUser = await User.findOne({ email }).populate("company").exec();
 
     if (!foundUser) {
-        throw new ApiError(401, "User does not exist'");
+        throw new ApiError(401, "Invalid credentials");
     };
 
     const match = await bcrypt.compare(password, foundUser.password);
@@ -72,7 +72,7 @@ export const login = async (req, res, next) => {
 
     if (foundUser.userStatus !== "active") {
         const message = foundUser.userStatus === "suspended"
-            ? "Your account is suspended"
+            ? "Your account is deleted or suspended. Please contact support for assistance."
             : "Your account is not active yet";
         throw new ApiError(403, message);
     }
@@ -267,16 +267,24 @@ export const deleteMe = async (req, res, next) => {
         throw new ApiError(404, "User not found");
     }
 
-    user.userStatus = "suspended";
-    await user.save();
+    if (user.role === "company_hr") {
+      await  User.findOneAndDelete({ _id: req.user._id, role: "company_hr"})
+        res.status(200).json({
+            status: "Success",
+            message: "Your account has been Deleted successfully"
+        });
+    }
 
     if (user.role === "company_admin") {
+        user.userStatus = "suspended";
+        await user.save();
         const company = await Company.findById(user.company).exec();
         if (company) {
             company.status = "suspended";
             await company.save();
         }
     }
+
 
     res.status(200).json({
         status: "Success",
